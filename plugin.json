@@ -1,0 +1,1 @@
+{"api_version":1,"author":"alexanderclin","flags":[],"name":"Deck Alarm","publish":{"description":"Clock alarms, a countdown timer, and an on-the-hour / every-30-minutes chime. Fires a Steam toast plus a sound, even while you play.","tags":["alarm","timer","chime","utility"]}}
