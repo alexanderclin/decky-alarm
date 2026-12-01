@@ -7,7 +7,7 @@ closed.
 
 ## What it does
 
-- **Clock alarms** — up to 8, HH:MM, every day or once. A once alarm
+- **Clock alarms** — up to 8, shown in 12-hour time (e.g. 8:00 PM), every day or once. A once alarm
   disables itself after it fires.
 - **Countdown timer** — 1–180 minutes, one at a time, with a label.
 - **Hourly chime** — off, every 15 minutes, every 30 minutes, or every

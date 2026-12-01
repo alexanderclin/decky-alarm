@@ -94,10 +94,18 @@ function formatCountdown(totalSeconds: number): string {
   return `${mm}:${String(sec).padStart(2, "0")}`;
 }
 
+function formatAlarmTime(hour: number, minute: number): string {
+  // 12-hour display: 20:00 -> "8:00 PM", 0:00 -> "12:00 AM".
+  // Scheduling stays 24-hour internally; only display uses this.
+  const suffix = hour < 12 ? "AM" : "PM";
+  const hour12 = hour % 12 || 12;
+  return `${hour12}:${String(minute).padStart(2, "0")} ${suffix}`;
+}
+
 function formatClock(epochSeconds: number): string {
   if (!epochSeconds) return "—";
   const d = new Date(epochSeconds * 1000);
-  return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+  return formatAlarmTime(d.getHours(), d.getMinutes());
 }
 
 // --- Fallback sound -------------------------------------------------------
@@ -295,8 +303,11 @@ function Content() {
           />
         </PanelSectionRow>
         <PanelSectionRow>
+          <div>New alarm: {formatAlarmTime(newHour, newMinute)}</div>
+        </PanelSectionRow>
+        <PanelSectionRow>
           <ButtonItem layout="below" disabled={config.alarms.length >= 8} onClick={addAlarm}>
-            Add alarm {String(newHour).padStart(2, "0")}:{String(newMinute).padStart(2, "0")}
+            Add alarm {formatAlarmTime(newHour, newMinute)}
             {config.alarms.length >= 8 ? " (max 8)" : ""}
           </ButtonItem>
         </PanelSectionRow>
@@ -305,7 +316,7 @@ function Content() {
       {config.alarms.map((alarm) => (
         <PanelSection
           key={alarm.id}
-          title={`${String(alarm.hour).padStart(2, "0")}:${String(alarm.minute).padStart(2, "0")}${alarm.label ? ` — ${alarm.label}` : ""}`}
+          title={`${formatAlarmTime(alarm.hour, alarm.minute)}${alarm.label ? ` — ${alarm.label}` : ""}`}
         >
           <PanelSectionRow>
             <ToggleField
@@ -500,7 +511,9 @@ export default definePlugin(() => {
       if (event.silent_toast) return;
       toaster.toast({
         title: toastTitle(event.kind),
-        body: event.time ? `${event.label} — ${event.time}` : event.label,
+        // Chime labels already carry the time ("It's 8:00 PM"), so
+        // don't repeat it after the dash like alarm labels do.
+        body: event.kind === "chime" ? event.label : event.time ? `${event.label} — ${event.time}` : event.label,
         duration: 10000,
         playSound: false,
         onClick:

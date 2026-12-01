@@ -180,10 +180,28 @@ def next_chime_time(mode, now):
     return (int(now) // interval + 1) * interval
 
 
+def format_time_12h(hour, minute):
+    """Display time in 12-hour form, e.g. 20:00 -> "8:00 PM".
+
+    Scheduling stays 24-hour internally; only what the user sees
+    (panel, toasts, last-fired) goes through this.
+    """
+    hour = int(hour)
+    minute = int(minute)
+    suffix = "AM" if hour < 12 else "PM"
+    hour12 = hour % 12 or 12
+    return "{}:{:02d} {}".format(hour12, minute, suffix)
+
+
+def format_datetime_12h(moment):
+    """12-hour display form for a datetime, e.g. 12:00 -> "12:00 PM"."""
+    return format_time_12h(moment.hour, moment.minute)
+
+
 def alarm_label(alarm):
     if alarm.get("label"):
         return alarm["label"]
-    return "Alarm {:02d}:{:02d}".format(alarm["hour"], alarm["minute"])
+    return "Alarm {}".format(format_time_12h(alarm["hour"], alarm["minute"]))
 
 
 def reconcile_schedule(old_schedule, alarms, now):
@@ -393,7 +411,7 @@ class DeckAlarm:
                     {
                         "kind": "alarm",
                         "label": alarm_label(alarm),
-                        "time": "{:02d}:{:02d}".format(alarm["hour"], alarm["minute"]),
+                        "time": format_time_12h(alarm["hour"], alarm["minute"]),
                     }
                 )
                 if alarm["repeat"] == "once":
@@ -416,7 +434,7 @@ class DeckAlarm:
                     {
                         "kind": "timer",
                         "label": timer["label"] or "Timer done",
-                        "time": datetime.fromtimestamp(now).strftime("%H:%M"),
+                        "time": format_datetime_12h(datetime.fromtimestamp(now)),
                     }
                 )
             timer["active"] = False
@@ -429,7 +447,7 @@ class DeckAlarm:
                     {
                         "kind": "snooze",
                         "label": self._config["snooze_label"] or "Snoozed alarm",
-                        "time": datetime.fromtimestamp(now).strftime("%H:%M"),
+                        "time": format_datetime_12h(datetime.fromtimestamp(now)),
                     }
                 )
             self._config["snooze_due"] = 0.0
@@ -442,9 +460,9 @@ class DeckAlarm:
                     {
                         "kind": "chime",
                         "label": "It's {}".format(
-                            datetime.fromtimestamp(self._next_chime).strftime("%H:%M")
+                            format_datetime_12h(datetime.fromtimestamp(self._next_chime))
                         ),
-                        "time": datetime.fromtimestamp(self._next_chime).strftime("%H:%M"),
+                        "time": format_datetime_12h(datetime.fromtimestamp(self._next_chime)),
                     }
                 )
             elif now - self._next_chime <= GRACE_SECONDS and not self._config["chime_toast"]:
@@ -454,9 +472,9 @@ class DeckAlarm:
                     {
                         "kind": "chime",
                         "label": "It's {}".format(
-                            datetime.fromtimestamp(self._next_chime).strftime("%H:%M")
+                            format_datetime_12h(datetime.fromtimestamp(self._next_chime))
                         ),
-                        "time": datetime.fromtimestamp(self._next_chime).strftime("%H:%M"),
+                        "time": format_datetime_12h(datetime.fromtimestamp(self._next_chime)),
                         "silent_toast": True,
                     }
                 )
@@ -567,7 +585,7 @@ class Plugin:
             if next_alarm is None or entry["due"] < next_alarm["due"]:
                 next_alarm = {
                     "label": alarm_label(alarm),
-                    "time": "{:02d}:{:02d}".format(alarm["hour"], alarm["minute"]),
+                    "time": format_time_12h(alarm["hour"], alarm["minute"]),
                     "due": entry["due"],
                     "in_seconds": max(0, int(entry["due"] - now)),
                 }

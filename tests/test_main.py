@@ -181,6 +181,7 @@ class DueEventsTest(unittest.TestCase):
         events, changed = state._due_events(due + 10)
         self.assertEqual([e["kind"] for e in events], ["alarm"])
         self.assertEqual(events[0]["label"], "Stretch")
+        self.assertEqual(events[0]["time"], "8:30 AM")
         self.assertFalse(changed)
         self.assertEqual(
             state._schedule["a"]["due"], _epoch(2026, 12, 1, 8, 30)
@@ -236,7 +237,8 @@ class DueEventsTest(unittest.TestCase):
         state._next_chime = _epoch(2026, 11, 30, 11, 30)
         events, _ = state._due_events(_epoch(2026, 11, 30, 11, 30) + 2)
         self.assertEqual([e["kind"] for e in events], ["chime"])
-        self.assertEqual(events[0]["label"], "It's 11:30")
+        self.assertEqual(events[0]["label"], "It's 11:30 AM")
+        self.assertEqual(events[0]["time"], "11:30 AM")
         self.assertEqual(
             datetime.fromtimestamp(state._next_chime).strftime("%H:%M"), "12:00"
         )
@@ -258,6 +260,24 @@ class DueEventsTest(unittest.TestCase):
         self.assertEqual([e["kind"] for e in events], ["snooze"])
         self.assertTrue(changed)
         self.assertEqual(state._config["snooze_due"], 0.0)
+
+
+class FormatTest(unittest.TestCase):
+    def test_12_hour_edges(self):
+        self.assertEqual(main.format_time_12h(0, 0), "12:00 AM")
+        self.assertEqual(main.format_time_12h(0, 5), "12:05 AM")
+        self.assertEqual(main.format_time_12h(8, 30), "8:30 AM")
+        self.assertEqual(main.format_time_12h(12, 0), "12:00 PM")
+        self.assertEqual(main.format_time_12h(12, 30), "12:30 PM")
+        self.assertEqual(main.format_time_12h(13, 5), "1:05 PM")
+        self.assertEqual(main.format_time_12h(20, 0), "8:00 PM")
+        self.assertEqual(main.format_time_12h(23, 59), "11:59 PM")
+
+    def test_unlabeled_alarm_uses_12_hour(self):
+        self.assertEqual(
+            main.alarm_label({"hour": 20, "minute": 0, "label": ""}),
+            "Alarm 8:00 PM",
+        )
 
 
 class SoundTest(unittest.TestCase):
