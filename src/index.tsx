@@ -231,7 +231,9 @@ function Content() {
             <br />
             Last fired:{" "}
             {config.last_fired
-              ? `${config.last_fired.label} at ${config.last_fired.time}`
+              ? config.last_fired.kind === "chime"
+                ? config.last_fired.label
+                : `${config.last_fired.label} at ${config.last_fired.time}`
               : "—"}
             <br />
             Last sound:{" "}
