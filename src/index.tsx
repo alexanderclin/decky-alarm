@@ -1,6 +1,5 @@
 import {
   ButtonItem,
-  DropdownItem,
   PanelSection,
   PanelSectionRow,
   SliderField,
@@ -75,11 +74,6 @@ const CHIME_OPTIONS = [
   { data: "15", label: "Every 15 minutes" },
   { data: "30", label: "Every 30 minutes" },
   { data: "60", label: "Every hour, on the hour" },
-];
-
-const REPEAT_OPTIONS = [
-  { data: "daily", label: "Every day" },
-  { data: "once", label: "Once" },
 ];
 
 const getConfig = callable<[], AlarmConfig>("get_config");
@@ -218,6 +212,19 @@ function Content() {
   const lastFiredRecent =
     config.last_fired && Date.now() / 1000 - config.last_fired.at < 15 * 60;
 
+  // Chime picker is a tap-to-cycle button, not a dropdown: no submenu
+  // menu for B to escape from, and the current choice is always the
+  // button text itself.
+  const chimeOptionIndex = Math.max(
+    0,
+    CHIME_OPTIONS.findIndex((o) => o.data === config.chime_mode),
+  );
+  const chimeLabel = CHIME_OPTIONS[chimeOptionIndex].label;
+  const cycleChime = () => {
+    const next = CHIME_OPTIONS[(chimeOptionIndex + 1) % CHIME_OPTIONS.length];
+    update({ chime_mode: next.data });
+  };
+
   return (
     <div>
       <PanelSection title="Status">
@@ -300,12 +307,11 @@ function Content() {
           />
         </PanelSectionRow>
         <PanelSectionRow>
-          <DropdownItem
-            label="Repeat"
-            menuLabel="Repeat"
-            rgOptions={REPEAT_OPTIONS}
-            selectedOption={newRepeat}
-            onChange={(o) => setNewRepeat(o.data === "once" ? "once" : "daily")}
+          <ToggleField
+            label="Repeat every day"
+            description="Off means it fires once, then turns itself off."
+            checked={newRepeat === "daily"}
+            onChange={(checked) => setNewRepeat(checked ? "daily" : "once")}
           />
         </PanelSectionRow>
         <PanelSectionRow>
@@ -334,15 +340,14 @@ function Content() {
             />
           </PanelSectionRow>
           <PanelSectionRow>
-            <DropdownItem
-              label="Repeat"
-              menuLabel="Repeat"
-              rgOptions={REPEAT_OPTIONS}
-              selectedOption={alarm.repeat}
-              onChange={(o) =>
+            <ToggleField
+              label="Repeat every day"
+              description="Off means it fires once, then turns itself off."
+              checked={alarm.repeat === "daily"}
+              onChange={(checked) =>
                 updateAlarms(
                   config.alarms.map((a) =>
-                    a.id === alarm.id ? { ...a, repeat: o.data === "once" ? "once" : "daily" } : a,
+                    a.id === alarm.id ? { ...a, repeat: checked ? "daily" : "once" } : a,
                   ),
                 )
               }
@@ -407,13 +412,9 @@ function Content() {
 
       <PanelSection title="Hourly chime">
         <PanelSectionRow>
-          <DropdownItem
-            label="Chime"
-            menuLabel="Chime"
-            rgOptions={CHIME_OPTIONS}
-            selectedOption={config.chime_mode}
-            onChange={(o) => update({ chime_mode: String(o.data) })}
-          />
+          <ButtonItem layout="below" onClick={cycleChime}>
+            Chime: {chimeLabel} — tap to change
+          </ButtonItem>
         </PanelSectionRow>
         <PanelSectionRow>
           <ToggleField
