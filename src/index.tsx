@@ -77,6 +77,11 @@ const CHIME_OPTIONS = [
   { data: "60", label: "Every hour, on the hour" },
 ];
 
+const REPEAT_OPTIONS = [
+  { data: "daily", label: "Every day" },
+  { data: "once", label: "Once" },
+];
+
 const getConfig = callable<[], AlarmConfig>("get_config");
 const setConfig = callable<[config: AlarmConfig], boolean>("set_config");
 const getStatus = callable<[], AlarmStatus>("get_status");
@@ -210,7 +215,6 @@ function Content() {
     setNewLabel("");
   };
 
-  const chimeIndex = CHIME_OPTIONS.findIndex((o) => o.data === config.chime_mode);
   const lastFiredRecent =
     config.last_fired && Date.now() / 1000 - config.last_fired.at < 15 * 60;
 
@@ -298,12 +302,10 @@ function Content() {
         <PanelSectionRow>
           <DropdownItem
             label="Repeat"
-            rgOptions={[
-              { data: 0, label: "Every day" },
-              { data: 1, label: "Once" },
-            ]}
-            selectedOption={newRepeat === "daily" ? 0 : 1}
-            onChange={(o) => setNewRepeat(o.data === 1 ? "once" : "daily")}
+            menuLabel="Repeat"
+            rgOptions={REPEAT_OPTIONS}
+            selectedOption={newRepeat}
+            onChange={(o) => setNewRepeat(o.data === "once" ? "once" : "daily")}
           />
         </PanelSectionRow>
         <PanelSectionRow>
@@ -334,15 +336,13 @@ function Content() {
           <PanelSectionRow>
             <DropdownItem
               label="Repeat"
-              rgOptions={[
-                { data: 0, label: "Every day" },
-                { data: 1, label: "Once" },
-              ]}
-              selectedOption={alarm.repeat === "daily" ? 0 : 1}
+              menuLabel="Repeat"
+              rgOptions={REPEAT_OPTIONS}
+              selectedOption={alarm.repeat}
               onChange={(o) =>
                 updateAlarms(
                   config.alarms.map((a) =>
-                    a.id === alarm.id ? { ...a, repeat: o.data === 1 ? "once" : "daily" } : a,
+                    a.id === alarm.id ? { ...a, repeat: o.data === "once" ? "once" : "daily" } : a,
                   ),
                 )
               }
@@ -409,8 +409,9 @@ function Content() {
         <PanelSectionRow>
           <DropdownItem
             label="Chime"
+            menuLabel="Chime"
             rgOptions={CHIME_OPTIONS}
-            selectedOption={chimeIndex < 0 ? 0 : chimeIndex}
+            selectedOption={config.chime_mode}
             onChange={(o) => update({ chime_mode: String(o.data) })}
           />
         </PanelSectionRow>
