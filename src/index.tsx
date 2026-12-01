@@ -168,7 +168,9 @@ function Content() {
       .then((saved) => {
         if (saved) {
           setLocalConfig({ ...DEFAULT_CONFIG, ...saved });
-          setTimerMinutes(saved.timer?.duration_minutes ?? 30);
+          setTimerMinutes(
+            Math.min(180, Math.max(5, Math.round((saved.timer?.duration_minutes ?? 30) / 5) * 5)),
+          );
         }
         setLoaded(true);
       })
@@ -362,7 +364,7 @@ function Content() {
           <SliderField
             label="Minutes"
             value={timerMinutes}
-            min={1}
+            min={5}
             max={180}
             step={5}
             showValue
